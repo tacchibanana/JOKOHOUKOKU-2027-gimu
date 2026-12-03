@@ -210,6 +210,7 @@
             <h3 style="margin:0; font-size:1rem;">👁 行政提出様式プレビュー</h3>
             <div style="display:flex; gap:8px;">
                 <button class="btn" style="background:var(--primary); padding:8px 12px; font-size:0.85rem;" onclick="printAs('official')">🖨️ この様式で印刷</button>
+                <button class="btn" style="background:#b91c1c; padding:8px 12px; font-size:0.85rem;" onclick="savePdf('official')">📄 PDF保存</button>
                 <button class="btn" style="background:#eee; color:#333; padding:8px 12px; font-size:0.85rem;" onclick="toggleModal('previewModal', false)">閉じる</button>
             </div>
         </div>
@@ -453,6 +454,8 @@
             <button class="btn btn-official" style="background:#6366f1;" onclick="openPreview()">👁 様式プレビュー</button>
             <button class="btn btn-official" style="background:var(--primary);" onclick="printAs('official')">🖨️ 行政様式で印刷</button>
             <button class="btn" style="background:var(--success);" onclick="printAs('internal')">🖨️ 事業所内控え</button>
+            <button class="btn" style="background:#b91c1c;" onclick="savePdf('official')">📄 行政様式をPDF保存</button>
+            <button class="btn" style="background:#0f766e;" onclick="savePdf('internal')">📄 事業所内控えをPDF保存</button>
         </div>
     </div>
 
@@ -862,7 +865,21 @@ function printAs(mode) {
     toggleModal('previewModal', false);
     setTimeout(() => window.print(), 50);
 }
-window.addEventListener('afterprint', () => { delete document.body.dataset.print; });
+/* PDF保存：印刷ダイアログの「PDFに保存」を使う。ファイル名が既定で付くよう一時的にタイトルを変更する。
+   利用者名は様式に含めないため、ファイル名にも入れない。 */
+function savePdf(mode) {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    const stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes());
+    window.__origTitle = window.__origTitle || document.title;
+    document.title = (mode === 'official' ? '事故報告書_行政様式_' : '事故報告書_事業所内控え_') + stamp;
+    showToast('印刷画面で「送信先：PDFに保存」を選んでください');
+    printAs(mode);
+}
+window.addEventListener('afterprint', () => {
+    delete document.body.dataset.print;
+    if (window.__origTitle) { document.title = window.__origTitle; window.__origTitle = null; }
+});
 
 /* ================= 既存機能（影響レベル・写真・定型文） ================= */
 function updateTitleUI(byUser) {
